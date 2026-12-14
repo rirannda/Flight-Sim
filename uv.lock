@@ -18,7 +18,7 @@ wheels = [
 [[package]]
 name = "flight-sim"
 version = "0.1.0"
-source = { editable = "." }
+source = { virtual = "." }
 dependencies = [
     { name = "panda3d-gltf" },
     { name = "ursina" },
