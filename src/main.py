@@ -35,32 +35,65 @@ base = Entity(
     texture="white_cube",
     texture_scale=(300, 300),
     color=color.dark_gray,
+    collider="box",
 )
 
 box1 = Entity(
-    model="cube", scale=Vec3(20, 20, 20), color=color.red, position=Vec3(100, 500, 100)
+    model="cube",
+    scale=Vec3(20, 20, 20),
+    color=color.gray,
+    position=Vec3(100, 500, 100),
+    collider="box",
 )
 box2 = Entity(
-    model="cube", scale=Vec3(20, 20, 20), color=color.red, position=Vec3(0, 500, 100)
+    model="cube",
+    scale=Vec3(20, 20, 20),
+    color=color.gray,
+    position=Vec3(-50, 500, 100),
+    collider="box",
 )
 box3 = Entity(
-    model="cube", scale=Vec3(20, 20, 20), color=color.red, position=Vec3(100, 500, 0)
+    model="cube",
+    scale=Vec3(20, 20, 20),
+    color=color.gray,
+    position=Vec3(100, 500, 0),
+    collider="box",
 )
 box4 = Entity(
-    model="cube", scale=Vec3(20, 20, 20), color=color.red, position=Vec3(200, 700, 200)
+    model="cube",
+    scale=Vec3(20, 20, 20),
+    color=color.gray,
+    position=Vec3(200, 700, 200),
+    collider="box",
 )
 box5 = Entity(
-    model="cube", scale=Vec3(20, 20, 20), color=color.red, position=Vec3(0, 700, 200)
+    model="cube",
+    scale=Vec3(20, 20, 20),
+    color=color.gray,
+    position=Vec3(0, 700, 200),
+    collider="box",
 )
 box6 = Entity(
-    model="cube", scale=Vec3(20, 20, 20), color=color.red, position=Vec3(200, 700, 0)
+    model="cube",
+    scale=Vec3(20, 20, 20),
+    color=color.gray,
+    position=Vec3(200, 700, 0),
+    collider="box",
 )
 
 tower1 = Entity(
-    model="cube", scale=Vec3(5, 1000, 5), color=color.red, position=Vec3(50, 0, 0)
+    model="cube",
+    scale=Vec3(10, 1000, 10),
+    color=color.gray,
+    position=Vec3(150, 0, 0),
+    collider="box",
 )
 tower2 = Entity(
-    model="cube", scale=Vec3(5, 1000, 5), color=color.red, position=Vec3(0, 0, 50)
+    model="cube",
+    scale=Vec3(10, 1000, 10),
+    color=color.gray,
+    position=Vec3(-50, 0, 150),
+    collider="box",
 )
 
 keyboard_ctrl = KeyboardController()
@@ -73,6 +106,21 @@ speed_text = Text(
     text="",
     position=(window.top_left.x + 0.02, window.top_left.y - 0.02),
     scale=1.5,
+)
+stall_text = Text(
+    text="STALL!",
+    origin=(0, 0),
+    position=(0, 0.38),
+    scale=1.5,
+    color=color.red,
+    enabled=False,
+)
+crash_text = Text(
+    text="CRASHED!\nPress R or Backspace to Respawn",
+    origin=(0, 0),
+    scale=2,
+    color=color.red,
+    enabled=False,
 )
 
 
@@ -106,6 +154,10 @@ def input(key):
         use_mouse = not use_mouse
         active_ctrl = mouse_ctrl if use_mouse else keyboard_ctrl
         stick_ui.enabled = use_mouse
+    if key == "backspace":
+        respawn()
+    if key == "r" and aircraft.crashed:
+        respawn()
 
 
 def update_camera(dt):
@@ -116,14 +168,25 @@ def update_camera(dt):
     )
 
 
+def respawn():
+    aircraft.reset()
+    camera.position = aircraft.position - 20 * aircraft.forward + 5 * aircraft.up
+    camera.quaternion = aircraft.quaternion
+
+
 def update():
     dt = min(time.dt, 0.05)
     ctrl = active_ctrl.read()
     aircraft.step(ctrl, dt)
     if use_mouse:
         stick_dot.position = mouse_ctrl.stick_pos
-    speed_text.text = f"SPD: {aircraft.speed:.0f} m/s \nMODE: {'MOUSE' if use_mouse else 'KEYBOARD'}"  # ボタンはなしたら標準速度に戻す処理をあとで追加
+    # HUDは後で見やすく、それっぽく修正
+    speed_text.text = f"SPD: {aircraft.speed:.0f} m/s \nALT: {aircraft.y:.0f} \nTRL: {aircraft.throttle * 100:.0f} \nMODE: {'MOUSE' if use_mouse else 'KEYBOARD'}"
+    stall_text.enabled = aircraft.is_stalling
+    crash_text.enabled = aircraft.crashed
     update_camera(dt)
 
 
 app.run()
+
+# ボタンはなしたら標準速度に戻す処理をあとで追加
