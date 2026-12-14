@@ -5,6 +5,7 @@ os.environ["XMODIFIERS"] = "@im=none"
 import math
 
 from ursina import (
+    Circle,
     Entity,
     Text,
     Ursina,
@@ -19,7 +20,7 @@ from ursina import (
 )
 
 from aircraft import Aircraft
-from controllers import KeyboardController
+from controllers import KeyboardController, MouseVirtualStickController
 
 app = Ursina(borderless=False)
 window.title = "flight-sim"
@@ -62,7 +63,10 @@ tower2 = Entity(
     model="cube", scale=Vec3(5, 1000, 5), color=color.red, position=Vec3(0, 0, 50)
 )
 
-keyctrl = KeyboardController()
+keyboard_ctrl = KeyboardController()
+mouse_ctrl = MouseVirtualStickController()
+use_mouse = False
+active_ctrl = keyboard_ctrl
 aircraft = Aircraft(position=Vec3(0, 500, 0))
 camera.position = Vec3(0, 500, -20)
 speed_text = Text(
@@ -70,6 +74,38 @@ speed_text = Text(
     position=(window.top_left.x + 0.02, window.top_left.y - 0.02),
     scale=1.5,
 )
+
+
+stick_ui = Entity(parent=camera.ui, enabled=False)
+guide_circle = Entity(
+    parent=stick_ui,
+    model=Circle(
+        resolution=48,
+        radius=mouse_ctrl.max_radius,
+        mode="line",
+        thickness=2,
+    ),
+    color=color.white50,
+)
+deadzone_circle = Entity(
+    parent=stick_ui,
+    model=Circle(
+        resolution=48,
+        radius=mouse_ctrl.deadzone,
+        mode="line",
+        thickness=2,
+    ),
+    color=color.white50,
+)
+stick_dot = Entity(parent=stick_ui, model="circle", scale=Vec3(0.015), color=color.lime)
+
+
+def input(key):
+    global use_mouse, active_ctrl
+    if key == "m":
+        use_mouse = not use_mouse
+        active_ctrl = mouse_ctrl if use_mouse else keyboard_ctrl
+        stick_ui.enabled = use_mouse
 
 
 def update_camera(dt):
@@ -82,9 +118,11 @@ def update_camera(dt):
 
 def update():
     dt = min(time.dt, 0.05)
-    ctrl = keyctrl.read()
+    ctrl = active_ctrl.read()
     aircraft.step(ctrl, dt)
-    speed_text.text = f"SPD: {aircraft.speed:.0f} m/s"  # ボタンはなしたら標準速度に戻す処理をあとで追加
+    if use_mouse:
+        stick_dot.position = mouse_ctrl.stick_pos
+    speed_text.text = f"SPD: {aircraft.speed:.0f} m/s \nMODE: {'MOUSE' if use_mouse else 'KEYBOARD'}"  # ボタンはなしたら標準速度に戻す処理をあとで追加
     update_camera(dt)
 
 
