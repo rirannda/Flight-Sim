@@ -30,7 +30,7 @@ camera.fov = 65
 
 base = Entity(
     model="cube",
-    scale=Vec3(6000, 1, 6000),
+    scale=Vec3(10000, 1, 10000),
     position=Vec3(0, 0, 0),
     texture="white_cube",
     texture_scale=(300, 300),
@@ -122,6 +122,14 @@ crash_text = Text(
     color=color.red,
     enabled=False,
 )
+boundary_text = Text(
+    text="RETURN TO COMBAT AREA",
+    origin=(0, 0.5),
+    position=(0, 0.30),
+    scale=1.5,
+    color=color.orange,
+    enabled=False,
+)
 
 
 stick_ui = Entity(parent=camera.ui, enabled=False)
@@ -184,6 +192,11 @@ def update():
     speed_text.text = f"SPD: {aircraft.speed:.0f} m/s \nALT: {aircraft.y:.0f} \nTRL: {aircraft.throttle * 100:.0f} \nMODE: {'MOUSE' if use_mouse else 'KEYBOARD'}"
     stall_text.enabled = aircraft.is_stalling
     crash_text.enabled = aircraft.crashed
+    boundary_text.enabled = aircraft.out_of_bounds and not aircraft.crashed
+    if aircraft.auto_returning:
+        boundary_text.text = "AUTO RETURNING..."
+    else:
+        boundary_text.text = "RETURN TO COMBAT AREA"
     update_camera(dt)
 
 
