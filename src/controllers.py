@@ -12,10 +12,13 @@ class ControlInput:
     throttle_delta: float = 0.0
     fire: bool = False
     eject: bool = False
+    high_g: bool = False
+    switch_weapon: bool = False
 
 
 class KeyboardController:
-    invert_pitch: bool = False
+    def __init__(self):
+        self.invert_pitch: bool = False
 
     def read(self):
         td = 0.0
@@ -44,10 +47,11 @@ class KeyboardController:
 
 
 class MouseVirtualStickController:
-    max_radius: float = 0.25
-    deadzone: float = 0.03
-    invert_pitch: bool = True
-    stick_pos: Vec2 = Vec2(0.0, 0.0)
+    def __init__(self):
+        self.max_radius: float = 0.25
+        self.deadzone: float = 0.03
+        self.invert_pitch: bool = True
+        self.stick_pos: Vec2 = Vec2(0.0, 0.0)
 
     def read(self):
         mx, my = mouse.x, mouse.y

@@ -1,6 +1,7 @@
 import math
 
 from ursina import (
+    Color,
     Entity,
     Vec3,
     boxcast,
@@ -12,45 +13,35 @@ from ursina import (
 )
 
 
+# 性能値は機体ごとに変えれると良い
 class Aircraft(Entity):
-    pitch_rate = 80  # 角度
-    stall_pitch_rate = 40
-    roll_rate = 140
-    yaw_rate = 35
-    min_speed: float = 80.0  # m/s
-    max_speed: float = 300.0
-    throttle_rate: float = 0.5
-    accel_rate: float = 1.5
-    gravity_accel: float = 30.0
-    stall_speed: float = 95.0
-    stall_gravity: float = 40.0
-    min_flight_speed: float = 30.0
-    warn_boundary = 4500.0
+    warn_boundary = 4500.0  # 拡張必須
     turn_boundary = 4850.0
     hard_boundary = 4980.0
 
-    def __init__(self, **kwargs):
+    def __init__(self, spec, **kwargs):
+        self.spec = spec
         super().__init__(scale=Vec3(1, 1, 1), **kwargs)
         Entity(
             model="cube",
             parent=self,
             scale=Vec3(1, 1, 4),
             position=Vec3(0, 0, 0),
-            color=color.light_gray,
+            color=self.spec.body_color,
         )  # 胴体
         Entity(
             model="cube",
             parent=self,
             scale=Vec3(5, 0.2, 1.2),
             position=Vec3(0, 0, 0),
-            color=color.blue,
+            color=self.spec.wings_color,
         )  # 主翼
         Entity(
             model="cube",
             parent=self,
             scale=Vec3(0.3, 1.5, 1.5),
             position=Vec3(0, 1, -1.5),
-            color=color.green,
+            color=self.spec.tail_color,
         )  # 尾翼
         Entity(
             model="cube",
@@ -59,8 +50,9 @@ class Aircraft(Entity):
             position=Vec3(0, 0, 2),
             color=color.pink,
         )  # 機首マーカー
-        self.throttle = 0.35
-        self.speed = 150.0  # m/s
+        self.hp = self.spec.max_hp
+        self.throttle = self.spec.initial_throttle
+        self.speed = self.spec.cruise_speed  # m/s
         self.spawn_position: Vec3 = Vec3(self.position)
         self.crashed: bool = False
         self.is_stalling: bool = False
@@ -77,16 +69,18 @@ class Aircraft(Entity):
         self.auto_returning = edge_dist > self.turn_boundary
 
         self.throttle = clamp(
-            self.throttle + ctrl.throttle_delta * self.throttle_rate * dt, 0.0, 1.0
+            self.throttle + ctrl.throttle_delta * self.spec.throttle_rate * dt, 0.0, 1.0
         )
 
-        target_speed = lerp(self.min_speed, self.max_speed, self.throttle)
+        target_speed = lerp(self.spec.min_speed, self.spec.max_speed, self.throttle)
 
         self.speed = lerp_exponential_decay(
-            self.speed, target_speed, dt, self.accel_rate
+            self.speed, target_speed, dt, self.spec.accel_rate
         )
-        self.speed -= self.forward.y * self.gravity_accel * dt
-        self.speed = clamp(self.speed, self.min_flight_speed, self.max_speed * 1.2)
+        self.speed -= self.forward.y * self.spec.gravity_accel * dt
+        self.speed = clamp(
+            self.speed, self.spec.min_flight_speed, self.spec.max_speed * 1.2
+        )
 
         if self.auto_returning:
             yaw = math.degrees(math.atan2(-self.x, -self.z))
@@ -97,22 +91,24 @@ class Aircraft(Entity):
         else:
             self.rotate(
                 Vec3(
-                    ctrl.pitch * self.pitch_rate * dt,
-                    ctrl.yaw * self.yaw_rate * dt,
-                    ctrl.roll * self.roll_rate * dt,
+                    ctrl.pitch * self.spec.pitch_rate * dt,
+                    ctrl.yaw * self.spec.yaw_rate * dt,
+                    ctrl.roll * self.spec.roll_rate * dt,
                 )
             )
 
         fall_y = 0.0
-        if self.speed < self.stall_speed:
+        if self.speed < self.spec.stall_speed:
             self.is_stalling = True
             stall_ratio = clamp(
-                (self.stall_speed - self.speed) / self.stall_speed, 0.0, 1.0
+                (self.spec.stall_speed - self.speed) / self.spec.stall_speed, 0.0, 1.0
             )
-            fall_y = self.stall_gravity * stall_ratio * dt
+            fall_y = self.spec.stall_gravity * stall_ratio * dt
             if self.forward.y > -0.85:
                 sign = 1.0 if self.up.y >= 0 else -1.0
-                self.rotate(Vec3(sign * self.stall_pitch_rate * stall_ratio * dt, 0, 0))
+                self.rotate(
+                    Vec3(sign * self.spec.stall_pitch_rate * stall_ratio * dt, 0, 0)
+                )
         else:
             self.is_stalling = False
 
@@ -143,8 +139,9 @@ class Aircraft(Entity):
     def reset(self):
         self.position = Vec3(self.spawn_position)
         self.rotation = Vec3(0, 0, 0)
-        self.throttle = 0.35
-        self.speed = 150.0
+        self.throttle = self.spec.initial_throttle
+        self.speed = self.spec.cruise_speed
+        self.hp = self.spec.max_hp
         self.crashed = False
         self.is_stalling = False
         self.visible = True

@@ -3,6 +3,7 @@ import os
 os.environ["XMODIFIERS"] = "@im=none"
 
 import math
+from pathlib import Path
 
 from ursina import (
     Circle,
@@ -10,6 +11,7 @@ from ursina import (
     Text,
     Ursina,
     Vec3,
+    application,
     camera,
     color,
     lerp,
@@ -21,6 +23,9 @@ from ursina import (
 
 from aircraft import Aircraft
 from controllers import KeyboardController, MouseVirtualStickController
+from specs import SPEC_T1, SPEC_T2, AircraftSpec
+
+application.asset_folder = Path(__file__).resolve().parent.parent
 
 app = Ursina(borderless=False)
 window.title = "flight-sim"
@@ -100,7 +105,7 @@ keyboard_ctrl = KeyboardController()
 mouse_ctrl = MouseVirtualStickController()
 use_mouse = False
 active_ctrl = keyboard_ctrl
-aircraft = Aircraft(position=Vec3(0, 500, 0))
+aircraft = Aircraft(SPEC_T2, position=Vec3(0, 500, 0))  # 本番は機体は変数
 camera.position = Vec3(0, 500, -20)
 speed_text = Text(
     text="",
@@ -203,3 +208,4 @@ def update():
 app.run()
 
 # ボタンはなしたら標準速度に戻す処理をあとで追加
+# 墜落時は即時カメラを少し離して爆発が見えるように
