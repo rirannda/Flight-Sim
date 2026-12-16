@@ -19,6 +19,10 @@ class Aircraft(Entity):
     turn_boundary = 4850.0
     hard_boundary = 4980.0
 
+    @property
+    def speed(self) -> float:
+        return self.velocity.length()
+
     def __init__(self, spec, **kwargs):
         self.spec = spec
         super().__init__(scale=Vec3(1, 1, 1), **kwargs)
@@ -52,7 +56,7 @@ class Aircraft(Entity):
         )  # 機首マーカー
         self.hp = self.spec.max_hp
         self.throttle = self.spec.initial_throttle
-        self.speed = self.spec.cruise_speed  # m/s
+        self.velocity = self.forward * self.spec.cruise_speed  # m/s
         self.spawn_position: Vec3 = Vec3(self.position)
         self.crashed: bool = False
         self.is_stalling: bool = False
@@ -74,12 +78,12 @@ class Aircraft(Entity):
 
         target_speed = lerp(self.spec.min_speed, self.spec.max_speed, self.throttle)
 
-        self.speed = lerp_exponential_decay(
+        aircraft_speed = lerp_exponential_decay(
             self.speed, target_speed, dt, self.spec.accel_rate
         )
-        self.speed -= self.forward.y * self.spec.gravity_accel * dt
-        self.speed = clamp(
-            self.speed, self.spec.min_flight_speed, self.spec.max_speed * 1.2
+        aircraft_speed -= self.forward.y * self.spec.gravity_accel * dt
+        aircraft_speed = clamp(
+            aircraft_speed, self.spec.min_flight_speed, self.spec.max_speed * 1.2
         )
 
         if self.auto_returning:
@@ -97,6 +101,11 @@ class Aircraft(Entity):
                 )
             )
 
+        target_velocity = self.forward * aircraft_speed
+        self.velocity = lerp_exponential_decay(
+            self.velocity, target_velocity, dt, self.spec.velocity_align_rate
+        )
+
         fall_y = 0.0
         if self.speed < self.spec.stall_speed:
             self.is_stalling = True
@@ -113,7 +122,7 @@ class Aircraft(Entity):
             self.is_stalling = False
 
         prev_pos = Vec3(self.position)
-        next_pos = prev_pos + self.forward * self.speed * dt + Vec3(0, -fall_y, 0)
+        next_pos = prev_pos + self.velocity * dt + Vec3(0, -fall_y, 0)
         next_pos.x = clamp(next_pos.x, -self.hard_boundary, self.hard_boundary)
         next_pos.z = clamp(next_pos.z, -self.hard_boundary, self.hard_boundary)
         move_vec = next_pos - prev_pos
@@ -128,7 +137,7 @@ class Aircraft(Entity):
             )
             if hit.hit or next_pos.y <= -50:
                 self.crashed = True
-                self.speed = 0.0
+                self.velocity = Vec3(0, 0, 0)
                 self.visible = False
                 self.is_stalling = False
                 if hit.hit:
@@ -140,7 +149,7 @@ class Aircraft(Entity):
         self.position = Vec3(self.spawn_position)
         self.rotation = Vec3(0, 0, 0)
         self.throttle = self.spec.initial_throttle
-        self.speed = self.spec.cruise_speed
+        self.velocity = self.forward * self.spec.cruise_speed
         self.hp = self.spec.max_hp
         self.crashed = False
         self.is_stalling = False

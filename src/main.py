@@ -105,7 +105,7 @@ keyboard_ctrl = KeyboardController()
 mouse_ctrl = MouseVirtualStickController()
 use_mouse = False
 active_ctrl = keyboard_ctrl
-aircraft = Aircraft(SPEC_T2, position=Vec3(0, 500, 0))  # 本番は機体は変数
+aircraft = Aircraft(SPEC_T1, position=Vec3(0, 500, 0))  # 本番は機体は変数
 camera.position = Vec3(0, 500, -20)
 speed_text = Text(
     text="",

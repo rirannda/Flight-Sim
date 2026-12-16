@@ -26,7 +26,7 @@ class AircraftSpec:
     stall_speed: float = 95.0
     stall_gravity: float = 40.0
     stall_pitch_rate: float = 40
-    velocity_align_rate: float = 4.0
+    velocity_align_rate: float = 3.0
     high_g_turn_multiplier: float = 1.0
     high_g_decel_rate: float = 1.0
     can_psm: bool = False
@@ -58,7 +58,7 @@ SPEC_T2 = AircraftSpec(
     accel_rate=1.8,
     stall_speed=115.0,
     stall_pitch_rate=50,
-    velocity_align_rate=5.5,
+    velocity_align_rate=4.0,
     can_psm=False,
     max_hp=2500,
 )
