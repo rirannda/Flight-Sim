@@ -23,6 +23,7 @@ from ursina import (
 
 from aircraft import Aircraft
 from controllers import ControlInput, KeyboardController, MouseVirtualStickController
+from effects import spawn_explosion
 from specs import SPEC_T1, SPEC_T2, AircraftSpec
 
 application.asset_folder = Path(__file__).resolve().parent.parent
@@ -103,8 +104,8 @@ tower2 = Entity(
 
 keyboard_ctrl = KeyboardController()
 mouse_ctrl = MouseVirtualStickController()
-test_ctrl = ControlInput()  # for test
-test_aircraft = Aircraft(SPEC_T2, position=Vec3(0, 500, 3000))
+# test_ctrl = ControlInput()  # for test
+# test_aircraft = Aircraft(SPEC_T2, position=Vec3(0, 500, 3000))  # for test
 use_mouse = False
 active_ctrl = keyboard_ctrl
 player_aircraft = Aircraft(SPEC_T1, position=Vec3(0, 500, 0))  # 本番は機体は変数
@@ -178,6 +179,15 @@ def input(key):
         respawn(player_aircraft)
     if key == "r" and player_aircraft.crashed:
         respawn(player_aircraft)
+    # for sound delay and decay test
+    if key == "1":
+        spawn_explosion(
+            player_aircraft.position + Vec3(0, 0, 150), player_aircraft.position, 1
+        )
+    if key == "2":
+        spawn_explosion(
+            player_aircraft.position + Vec3(0, 0, 1000), player_aircraft.position, 1
+        )
 
 
 def update_camera(target, dt):
@@ -200,7 +210,11 @@ def update():
     for aircraft in aircrafts:
         controller = aircrafts_controllers[aircraft]
         ctrl = controller.read()
+        was_crashed = aircraft.crashed
         aircraft.step(ctrl, dt)
+        if (aircraft.crashed is not was_crashed) and (was_crashed is False):
+            spawn_explosion(aircraft.position, camera.position, 1)
+
     if use_mouse:
         stick_dot.position = mouse_ctrl.stick_pos
     # HUDは後で見やすく、それっぽく修正
