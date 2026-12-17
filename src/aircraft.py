@@ -23,7 +23,13 @@ class Aircraft(Entity):
     def speed(self) -> float:
         return self.velocity.length()
 
-    def __init__(self, spec, **kwargs):
+    @property
+    def current_weapon(self):
+        if len(self.weapons) == 0:
+            return None
+        return self.weapons[self.selected_weapon_index]
+
+    def __init__(self, spec, weapons=None, **kwargs):
         self.spec = spec
         super().__init__(scale=Vec3(1, 1, 1), **kwargs)
         Entity(
@@ -54,6 +60,12 @@ class Aircraft(Entity):
             position=Vec3(0, 0, 2),
             color=color.pink,
         )  # 機首マーカー
+        if weapons is None:
+            weapons = []
+        else:
+            weapons = list(weapons)
+        self.weapons = weapons
+        self.selected_weapon_index = 0
         self.hp = self.spec.max_hp
         self.throttle = self.spec.initial_throttle
         self.velocity = self.forward * self.spec.cruise_speed  # m/s
@@ -144,6 +156,12 @@ class Aircraft(Entity):
                     self.position = hit.world_point
                 return
         self.position = next_pos
+        for weapon in self.weapons:
+            weapon.update(dt)
+        if ctrl.switch_weapon:
+            self.switch_weapon()
+        if ctrl.fire and self.current_weapon is not None:
+            self.current_weapon.fire(self)
 
     def reset(self):
         self.position = Vec3(self.spawn_position)
@@ -156,3 +174,12 @@ class Aircraft(Entity):
         self.visible = True
         self.out_of_bounds = False
         self.auto_returning = False
+        for weapon in self.weapons:
+            weapon.reset()
+        self.selected_weapon_index = 0
+
+    def switch_weapon(self):
+        if len(self.weapons) > 1:
+            self.selected_weapon_index = (self.selected_weapon_index + 1) % len(
+                self.weapons
+            )

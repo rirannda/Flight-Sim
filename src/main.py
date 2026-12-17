@@ -22,7 +22,7 @@ from ursina import (
 )
 
 from aircraft import Aircraft
-from controllers import KeyboardController, MouseVirtualStickController
+from controllers import ControlInput, KeyboardController, MouseVirtualStickController
 from specs import SPEC_T1, SPEC_T2, AircraftSpec
 
 application.asset_folder = Path(__file__).resolve().parent.parent
@@ -103,9 +103,15 @@ tower2 = Entity(
 
 keyboard_ctrl = KeyboardController()
 mouse_ctrl = MouseVirtualStickController()
+test_ctrl = ControlInput()  # for test
+test_aircraft = Aircraft(SPEC_T2, position=Vec3(0, 500, 3000))
 use_mouse = False
 active_ctrl = keyboard_ctrl
-aircraft = Aircraft(SPEC_T1, position=Vec3(0, 500, 0))  # 本番は機体は変数
+player_aircraft = Aircraft(SPEC_T1, position=Vec3(0, 500, 0))  # 本番は機体は変数
+aircrafts: list = []
+aircrafts.append(player_aircraft)
+aircrafts_controllers: dict = {player_aircraft: active_ctrl}  # aircraft:controller
+camera_target = player_aircraft
 camera.position = Vec3(0, 500, -20)
 speed_text = Text(
     text="",
@@ -166,43 +172,49 @@ def input(key):
     if key == "m":
         use_mouse = not use_mouse
         active_ctrl = mouse_ctrl if use_mouse else keyboard_ctrl
+        aircrafts_controllers[player_aircraft] = active_ctrl
         stick_ui.enabled = use_mouse
     if key == "backspace":
-        respawn()
-    if key == "r" and aircraft.crashed:
-        respawn()
+        respawn(player_aircraft)
+    if key == "r" and player_aircraft.crashed:
+        respawn(player_aircraft)
 
 
-def update_camera(dt):
-    target_cam_pos = aircraft.position - 20 * aircraft.forward + 5 * aircraft.up
+def update_camera(target, dt):
+    target_cam_pos = target.position - 20 * target.forward + 5 * target.up
     camera.position = lerp_exponential_decay(camera.position, target_cam_pos, dt, 10)
     camera.quaternion = slerp(
-        camera.quaternion, aircraft.quaternion, 1 - math.exp(-8.0 * dt)
+        camera.quaternion, target.quaternion, 1 - math.exp(-8.0 * dt)
     )
 
 
-def respawn():
-    aircraft.reset()
-    camera.position = aircraft.position - 20 * aircraft.forward + 5 * aircraft.up
-    camera.quaternion = aircraft.quaternion
+def respawn(target):
+    target.reset()
+    if target == camera_target:
+        camera.position = target.position - 20 * target.forward + 5 * target.up
+        camera.quaternion = target.quaternion
 
 
 def update():
     dt = min(time.dt, 0.05)
-    ctrl = active_ctrl.read()
-    aircraft.step(ctrl, dt)
+    for aircraft in aircrafts:
+        controller = aircrafts_controllers[aircraft]
+        ctrl = controller.read()
+        aircraft.step(ctrl, dt)
     if use_mouse:
         stick_dot.position = mouse_ctrl.stick_pos
     # HUDは後で見やすく、それっぽく修正
-    speed_text.text = f"SPD: {aircraft.speed:.0f} m/s \nALT: {aircraft.y:.0f} \nTRL: {aircraft.throttle * 100:.0f} \nMODE: {'MOUSE' if use_mouse else 'KEYBOARD'}"
-    stall_text.enabled = aircraft.is_stalling
-    crash_text.enabled = aircraft.crashed
-    boundary_text.enabled = aircraft.out_of_bounds and not aircraft.crashed
-    if aircraft.auto_returning:
+    speed_text.text = f"SPD: {player_aircraft.speed:.0f} m/s \nALT: {player_aircraft.y:.0f} \nTRL: {player_aircraft.throttle * 100:.0f} \nMODE: {'MOUSE' if use_mouse else 'KEYBOARD'}"
+    stall_text.enabled = player_aircraft.is_stalling
+    crash_text.enabled = player_aircraft.crashed
+    boundary_text.enabled = (
+        player_aircraft.out_of_bounds and not player_aircraft.crashed
+    )
+    if player_aircraft.auto_returning:
         boundary_text.text = "AUTO RETURNING..."
     else:
         boundary_text.text = "RETURN TO COMBAT AREA"
-    update_camera(dt)
+    update_camera(camera_target, dt)
 
 
 app.run()

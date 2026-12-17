@@ -33,6 +33,8 @@ class AircraftSpec:
     max_hp: int = 5000
 
 
+# ハイGターンしない時は失速しないように色々値を調整すべき
+
 # balance
 SPEC_T1 = AircraftSpec(
     name="T-1",  # test-1
